@@ -7,6 +7,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 ## [Unreleased]
 
 ### Added
+- 2026-12-22 — Engine 1, discovery channel `pr_title`: `stage-corpus discover` searches PR
+  titles on GitHub, splits date windows over the 1000-result search cap, handles primary and
+  secondary rate limits, records every raw API response (`data/runs/<run_id>/raw.jsonl.gz`)
+  and stores runs, search windows and PR hits in DuckDB (`data/corpus.duckdb`).
+  `stage-corpus summary` prints per-query PRs and unique repositories.
+- 2026-12-22 — `configs/queries.yaml`: 16 initial PR-title queries (feature/plan gating,
+  paywall, plan limits, upgrade required, premium/pro feature, entitlement, quotas, seats,
+  free plan/tier), with config sha256 stored per run.
+- 2026-12-22 — Tests for the GitHub client (rate limits, retries, recording), window
+  splitting and pagination (in-memory fake of `/search/issues`), store and config.
 - 2026-12-22 — Project skeleton: `uv` workspace (Python 3.12) with four packages:
   `common` (corpus manifest schema, the engine 1 → engine 2 contract),
   `corpus` (engine 1, CLI `stage-corpus`), `pilot` (Phase 1 LLM pilot, CLI `stage-pilot`),

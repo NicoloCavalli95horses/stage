@@ -1,10 +1,65 @@
-# Discovery queries are data, not code: every run records which query ids were executed,
-# so the candidate -> eligible -> analysable funnel is reproducible.
-# Each query has a stable id referenced by Discovery.query_id in the manifest.
+# Discovery queries are data, not code: every run stores the sha256 of this file and the ids of
+# the queries it executed, so the candidate -> eligible -> analysable funnel is reproducible.
+# Each id is referenced by Discovery.query_id in the corpus manifest. Never reuse or rename an id
+# whose results are part of a frozen snapshot: add a new one instead.
+#
+# Channel pr_title: the engine adds `is:pr in:title` and a `created:` window. GitHub search
+# stems words and matches loosely ("plan limits" also matches "Planning Limits"), so these hits
+# are candidates only; precision is measured later in the funnel.
 version: 1
-queries: []
-#  - id: pr_plan_gating
-#    channel: pr_title
-#    platform: github
-#    q: 'is:pr in:title "plan gating"'
-#    split_by: created   # GitHub search caps at 1000 results: partition by date window
+
+defaults:
+  since: 2018-01-01
+  until: null # null = day of the run
+
+queries:
+  - id: pr_feature_gating
+    channel: pr_title
+    terms: '"feature gating"'
+  - id: pr_plan_gating
+    channel: pr_title
+    terms: '"plan gating"'
+  - id: pr_gate_behind_plan
+    channel: pr_title
+    terms: 'gate plan feature'
+    notes: all three words in the title, any order
+  - id: pr_paywall
+    channel: pr_title
+    terms: paywall
+  - id: pr_plan_limits
+    channel: pr_title
+    terms: '"plan limits"'
+  - id: pr_plan_limit
+    channel: pr_title
+    terms: '"plan limit"'
+  - id: pr_upgrade_required
+    channel: pr_title
+    terms: '"upgrade required"'
+  - id: pr_billing_gate
+    channel: pr_title
+    terms: '"billing gate"'
+  - id: pr_premium_feature
+    channel: pr_title
+    terms: '"premium feature"'
+  - id: pr_pro_feature
+    channel: pr_title
+    terms: '"pro feature"'
+  - id: pr_entitlement
+    channel: pr_title
+    terms: entitlement
+    notes: noisy (licensing, iOS entitlements); kept for recall, filtered downstream
+  - id: pr_subscription_check
+    channel: pr_title
+    terms: '"subscription check"'
+  - id: pr_usage_limits
+    channel: pr_title
+    terms: '"usage limits"'
+  - id: pr_seat_limit
+    channel: pr_title
+    terms: '"seat limit"'
+  - id: pr_free_plan
+    channel: pr_title
+    terms: '"free plan"'
+  - id: pr_free_tier
+    channel: pr_title
+    terms: '"free tier"'

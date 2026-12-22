@@ -37,6 +37,18 @@ uv run pytest      # tests
 uv run stage-corpus --help
 ```
 
+## Building the corpus (engine 1)
+
+Requires a GitHub token: `GITHUB_TOKEN`, or a logged-in GitHub CLI (`gh auth login`).
+
+```bash
+uv run stage-corpus discover                       # all queries in configs/queries.yaml
+uv run stage-corpus discover --only pr_paywall --since 2024-01-01
+uv run stage-corpus summary                        # latest run: PRs and unique repos per query
+```
+
+Runs are stored in `data/corpus.duckdb`; raw API responses in `data/runs/<run_id>/`.
+
 ## Ethics
 
 Only published open-source code is analysed. Dynamic confirmation runs only on local
