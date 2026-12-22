@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STAGE playground</title>
+  <script>
+    // Apply the theme before first paint (no flash): stored choice, else the OS preference.
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("stage-theme");
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">STAGE <span>playground</span></div>
+    <nav>
+      <button class="tab active" data-tab="how" data-i18n="tab_how"></button>
+      <button class="tab" data-tab="search" data-i18n="tab_search"></button>
+      <button class="tab" data-tab="repos" data-i18n="tab_repos"></button>
+      <button class="tab" data-tab="snapshot" data-i18n="tab_snapshot"></button>
+    </nav>
+    <div class="rate" id="rate" data-i18n-title="rate_title"></div>
+    <select id="lang" aria-label="Language">
+      <option value="en">EN</option>
+      <option value="it">IT</option>
+      <option value="fr">FR</option>
+    </select>
+    <button id="theme" class="icon-btn" type="button"></button>
+  </header>
+
+  <main>
+    <!-- HOW IT WORKS -->
+    <section id="tab-how" class="panel active">
+      <h1 data-i18n="how_h1"></h1>
+      <p class="lead" data-i18n="how_lead_html"></p>
+      <ol class="pipeline">
+        <li><h3 data-i18n="how_s1_h_html"></h3><p data-i18n="how_s1_p_html"></p><p class="try" data-i18n="how_s1_try_html"></p></li>
+        <li><h3 data-i18n="how_s2_h_html"></h3><p data-i18n="how_s2_p_html"></p><p class="try" data-i18n="how_s2_try_html"></p></li>
+        <li><h3 data-i18n="how_s3_h_html"></h3><p data-i18n="how_s3_p_html"></p><p class="try" data-i18n="how_s3_try_html"></p></li>
+        <li><h3 data-i18n="how_s4_h_html"></h3><p data-i18n="how_s4_p_html"></p></li>
+        <li><h3 data-i18n="how_s5_h_html"></h3><p data-i18n="how_s5_p_html"></p><p class="try" data-i18n="how_s5_try_html"></p></li>
+      </ol>
+      <p class="note" data-i18n="how_note_html"></p>
+    </section>
+
+    <!-- SEARCH -->
+    <section id="tab-search" class="panel">
+      <h1 data-i18n="search_h1"></h1>
+      <form id="search-form" class="grid">
+        <label><span data-i18n="f_query"></span><select id="s-query"></select></label>
+        <label><span data-i18n="f_terms"></span><input id="s-terms" required></label>
+        <label><span data-i18n="f_since"></span><input id="s-since" type="date" required></label>
+        <label><span data-i18n="f_until"></span><input id="s-until" type="date" required></label>
+        <label><span data-i18n="f_page"></span><input id="s-page" type="number" min="1" max="10" value="1"></label>
+        <label><span data-i18n="f_per_page"></span><input id="s-per-page" type="number" min="1" max="100" value="30"></label>
+        <label class="wide"><span data-i18n="f_include_html"></span>
+          <textarea id="s-include" rows="2" spellcheck="false"></textarea></label>
+        <label class="wide"><span data-i18n="f_exclude_html"></span>
+          <textarea id="s-exclude" rows="2" spellcheck="false"></textarea></label>
+        <div class="wide actions">
+          <button type="submit" class="primary" data-i18n="btn_search"></button>
+          <button type="button" id="s-reset" class="ghost" data-i18n="btn_reset_rule"></button>
+          <span class="hint" data-i18n="hint_rule_html"></span>
+        </div>
+      </form>
+      <div id="search-out"></div>
+    </section>
+
+    <!-- REPOS -->
+    <section id="tab-repos" class="panel">
+      <h1 data-i18n="repos_h1"></h1>
+      <form id="repos-form" class="grid">
+        <label class="wide"><span data-i18n="f_names"></span>
+          <textarea id="r-names" rows="4" spellcheck="false">calcom/cal.com
+documenso/documenso</textarea></label>
+        <label class="ref"><span data-i18n="f_ref_date"></span><input id="r-ref" type="date"></label>
+        <div class="wide actions">
+          <button type="submit" class="primary" data-i18n="btn_graphql"></button>
+        </div>
+      </form>
+      <div id="repos-out"></div>
+    </section>
+
+    <!-- SNAPSHOT -->
+    <section id="tab-snapshot" class="panel">
+      <h1 data-i18n="snap_h1"></h1>
+      <label class="inline"><span data-i18n="f_snapshot"></span> <select id="snap-select"></select></label>
+      <div id="snap-out"></div>
+    </section>
+  </main>
+
+  <script src="/static/i18n.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

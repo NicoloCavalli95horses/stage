@@ -17,6 +17,8 @@ packages/
   pilot/        Phase 1 LLM pilot cards with verified citations      -> `stage-pilot`
   analyzer/     ENGINE 2: CodeQL fact extraction + entitlement reasoning -> `stage-analyze`
     ql/         CodeQL pack exporting facts (not alerts)
+playground/     local web GUI to try the GitHub APIs and our filters by hand -> `stage-playground`
+presentation/   LaTeX tables, figures and PNG previews for the paper       -> `stage-present`
 fixtures/       minimal vulnerable/fixed apps per bug class
 results/        small versioned outputs: manifest snapshots, funnel tables, figure-ready CSV
 notebooks/      analysis and figures
@@ -44,10 +46,17 @@ Requires a GitHub token: `GITHUB_TOKEN`, or a logged-in GitHub CLI (`gh auth log
 ```bash
 uv run stage-corpus discover                       # all queries in configs/queries.yaml
 uv run stage-corpus discover --only pr_paywall --since 2024-01-01
+uv run stage-corpus discover --resume <run_id>     # finish an interrupted run (same dates, queries)
 uv run stage-corpus summary                        # latest run: PRs and unique repos per query
+uv run stage-corpus build                          # latest run -> results/corpus-<date>/
+uv run stage-corpus sample-titles --snapshot-id corpus-<date>   # samples to label by hand
 ```
 
-Runs are stored in `data/corpus.duckdb`; raw API responses in `data/runs/<run_id>/`.
+Runs are stored in `data/corpus.duckdb`; raw API responses in `data/runs/`. A snapshot
+(`results/<snapshot_id>/`) contains the manifest of eligible repositories, the excluded ones
+with the filter that excluded them, and the funnel. Discovery queries and filters are data,
+in `configs/queries.yaml` and `configs/filters.yaml`; their hashes are stored with each
+snapshot.
 
 ## Ethics
 

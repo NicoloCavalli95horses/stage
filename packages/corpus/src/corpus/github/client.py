@@ -89,10 +89,40 @@ class GitHubClient:
         self._http.close()
 
     def get_json(self, path: str, params: dict[str, Any] | None = None) -> Any:
-        params = params or {}
-        for attempt in range(self._max_retries):
+        return self._request("GET", path, params=params or {})
+
+    def graphql(
+        self, query: str, variables: dict[str, Any] | None = None, max_retries: int | None = None
+    ) -> dict[str, Any]:
+        """POST /graphql. Returns the full body (`data` and, possibly, per-field `errors`).
+
+        Field-level errors such as NOT_FOUND are the caller's business; a RATE_LIMITED error
+        waits for the bucket reset and retries.
+        """
+        payload = {"query": query, "variables": variables or {}}
+        for _ in range(self._max_retries):
+            body = self._request("POST", "/graphql", json=payload, max_retries=max_retries)
+            errors = body.get("errors") or []
+            if any(e.get("type") == "RATE_LIMITED" for e in errors):
+                self._sleep(SECONDARY_LIMIT_WAIT_S)
+                continue
+            if body.get("data") is None:
+                raise GitHubError(f"GraphQL error: {errors}")
+            return body
+        raise GitHubError(f"GraphQL query failed after {self._max_retries} attempts")
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        params: dict[str, Any] | None = None,
+        json: dict[str, Any] | None = None,
+        max_retries: int | None = None,
+    ) -> Any:
+        retries = max_retries or self._max_retries
+        for attempt in range(retries):
             try:
-                resp = self._http.get(path, params=params)
+                resp = self._http.request(method, path, params=params, json=json)
             except httpx.TransportError:
                 self._sleep(2.0**attempt)
                 continue
@@ -103,13 +133,14 @@ class GitHubClient:
                 self._sleep(2.0**attempt)
                 continue
             if resp.status_code >= 400:
-                raise GitHubError(f"GET {path} -> {resp.status_code}: {resp.text[:300]}")
+                raise GitHubError(f"{method} {path} -> {resp.status_code}: {resp.text[:300]}")
             body = resp.json()
             if self._recorder is not None:
-                self._recorder.record(path, params, resp.status_code, body)
+                request_data = json if json is not None else (params or {})
+                self._recorder.record(path, request_data, resp.status_code, body)
             self._throttle(resp)
             return body
-        raise GitHubError(f"GET {path} failed after {self._max_retries} attempts")
+        raise GitHubError(f"{method} {path} failed after {retries} attempts")
 
     @staticmethod
     def _is_rate_limited(resp: httpx.Response) -> bool:

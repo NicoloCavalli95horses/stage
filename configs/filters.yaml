@@ -1,8 +1,63 @@
-# Eligibility filters, applied in order; each excluded repo records the filter id.
+# Funnel filters. Data, not code: every snapshot stores the sha256 of this file.
+#
+# Stage A, title_rules (per PR): GitHub search ignores phrase quotes, so each discovery query
+# gets local regexes on the PR title (case-insensitive, Python `re` syntax).
+#   include_all: every pattern must match   exclude_any: no pattern may match
+# Every PR records the deciding rule (pass / include_missing:<i> / excluded:<i>).
+#
+# Stage B, repo_filters (per repository): applied in order; a repository is excluded by the
+# first filter it fails, and the funnel reports what remains after each filter.
 version: 1
-filters: []
-#  - id: min_stars
-#    min_stars: 100
-#  - id: not_fork
-#  - id: active_since
-#    pushed_after: 2025-06-01
+
+title_rules:
+  pr_feature_gating:
+    include_all: ['feature[-_ ]?gat(e|es|ed|ing)\b']
+    exclude_any: ['\b(kube\w*|k8s|kubernetes|apiserver|etcd)\b']
+  pr_plan_gating:
+    include_all: ['\bplan(s)?[-_ ]?(based[-_ ])?gat(e|es|ed|ing)\b']
+  pr_gate_behind_plan:
+    include_all: ['\bgat(e|es|ed|ing)\b', '\bplans?\b', '\bfeatures?\b']
+  pr_paywall:
+    include_all: ['\bpay[-_ ]?walls?\b|\bpay[-_ ]?walled\b']
+    exclude_any: ['\bbypass']
+  pr_plan_limits:
+    include_all: ['\bplan[-_ ]?limits\b']
+  pr_plan_limit:
+    include_all: ['\bplan[-_ ]?limit(ed|ing|ation)?\b']
+  pr_upgrade_required:
+    include_all: ['\bupgrade[-_ ]required\b']
+  pr_billing_gate:
+    include_all: ['\bbilling[-_ ]?gat(e|es|ed|ing)\b']
+  pr_premium_feature:
+    include_all: ['\bpremium[-_ ]features?\b']
+  pr_pro_feature:
+    include_all: ['\bpro[-_ ]features?\b']
+  pr_entitlement:
+    include_all:
+      - '\bentitlements?\b'
+      - '\b(plans?|tiers?|subscriptions?|billing|features?|premium|seats?|quotas?|paid|pricing|stripe|upgrade)\b'
+    exclude_any: ['\b(ios|macos|xcode|codesign\w*|apple|app[-_ ]?store|testflight|android|aws|azure|iam)\b']
+  pr_subscription_check:
+    include_all: ['\bsubscription[-_ ]?(status[-_ ]?)?checks?\b']
+  pr_usage_limits:
+    include_all: ['\busage[-_ ]limits?\b']
+  pr_seat_limit:
+    include_all: ['\bseat[-_ ]limits?\b']
+  pr_free_plan:
+    include_all: ['\bfree[-_ ]plans?\b']
+  pr_free_tier:
+    include_all: ['\bfree[-_ ]tiers?\b']
+    exclude_any: ['\b(aws|gcp|google[-_ ]cloud|azure|oracle|heroku|vercel|netlify|render|fly\.io|railway|cloudflare|deploy\w*)\b']
+
+repo_filters:
+  - {id: found, type: found}                          # deleted, private or DMCA'd since the PR
+  - {id: public, type: public}
+  - {id: has_default_branch, type: has_default_branch}
+  - {id: not_fork, type: not_fork}
+  - {id: not_mirror, type: not_mirror}
+  - {id: not_archived, type: not_archived}
+  # Template repositories (SaaS starters) are kept on purpose: a flaw there propagates to every
+  # project generated from it. Repos *generated from* a template are annotated, not excluded.
+  - {id: js_ts_scope, type: language_share, languages: [TypeScript, JavaScript], min_share: 0.5}
+  - {id: min_stars, type: min_stars, min: 100}
+  - {id: active_12m, type: pushed_within_days, days: 365}

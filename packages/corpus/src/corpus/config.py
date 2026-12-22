@@ -9,6 +9,9 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, model_validator
 
+from corpus.filters.repo import RepoFilter
+from corpus.filters.title import TitleRule
+
 
 class QuerySpec(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9_]+$")
@@ -40,3 +43,23 @@ def load_config(path: Path) -> tuple[DiscoveryConfig, str]:
     """Return the parsed config and the sha256 of its bytes (stored with each run)."""
     raw = path.read_bytes()
     return DiscoveryConfig.model_validate(yaml.safe_load(raw)), hashlib.sha256(raw).hexdigest()
+
+
+class FiltersConfig(BaseModel):
+    version: int
+    title_rules: dict[str, TitleRule]
+    repo_filters: list[RepoFilter]
+
+    @model_validator(mode="after")
+    def _unique_filter_ids(self) -> "FiltersConfig":
+        if not self.repo_filters or self.repo_filters[0].type != "found":
+            raise ValueError("the first repo filter must be of type 'found'")
+        ids = [f.id for f in self.repo_filters]
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"duplicate repo filter ids: {ids}")
+        return self
+
+
+def load_filters(path: Path) -> tuple[FiltersConfig, str]:
+    raw = path.read_bytes()
+    return FiltersConfig.model_validate(yaml.safe_load(raw)), hashlib.sha256(raw).hexdigest()

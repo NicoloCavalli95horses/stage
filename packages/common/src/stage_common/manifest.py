@@ -9,7 +9,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-MANIFEST_SCHEMA_VERSION = "0.1.0"
+MANIFEST_SCHEMA_VERSION = "0.2.0"
 
 
 class Platform(StrEnum):
@@ -34,6 +34,8 @@ class Discovery(BaseModel):
     channel: str = Field(description="e.g. pr_title, code_pattern, billing_sdk_dependent")
     query_id: str = Field(description="Key of the query in configs/queries.yaml.")
     evidence: str | None = Field(default=None, description="e.g. PR URL or matched dependency.")
+    pr_count: int | None = Field(default=None, description="PRs passing the title filter.")
+    merged_count: int | None = Field(default=None, description="Of which merged.")
 
 
 class Metadata(BaseModel):
@@ -45,6 +47,10 @@ class Metadata(BaseModel):
     pushed_at: datetime
     created_at: datetime
     languages: dict[str, int] = Field(description="Language -> bytes, as reported by the platform.")
+    owner_type: str | None = Field(default=None, description="Organization or User.")
+    generated_from_template: str | None = Field(
+        default=None, description="owner/name of the template this repo was generated from."
+    )
 
 
 class Measurements(BaseModel):

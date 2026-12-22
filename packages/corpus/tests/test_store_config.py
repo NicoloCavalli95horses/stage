@@ -30,6 +30,28 @@ def test_store_summary_counts_hits_and_case_insensitive_repos(tmp_path: Path) ->
     assert store.latest_run() == "r1"
 
 
+def test_interrupted_run_can_be_resumed(tmp_path: Path) -> None:
+    store = Store(tmp_path / "c.duckdb")
+    store.start_run("r", "pr_title", "sha", "v", {"since": "2018-01-01", "until": "2026-12-22",
+                                                  "queries": ["a", "b"]})  # fmt: skip
+    w = WindowResult(date(2018, 1, 1), date(2026, 12, 22), 1, 1, False, False)
+    store.add_window("r", "a", w)
+    store.add_hits("r", "a", [_hit(1, "x/y")])
+    store.add_window("r", "b", w)  # b failed after its first window: no hits stored
+    assert store.run_info("r") == (
+        "sha",
+        {"since": "2018-01-01", "until": "2026-12-22", "queries": ["a", "b"]},
+        False,
+    )
+    assert store.completed_queries("r") == {"a"}
+    store.drop_query("r", "b")
+    rows = store.con.execute("SELECT query_id FROM search_windows WHERE run_id = 'r'").fetchall()
+    assert rows == [("a",)]
+    assert store.latest_run() is None
+    store.finish_run("r")
+    assert store.latest_run() == "r"
+
+
 def test_repository_queries_config_is_valid() -> None:
     cfg, sha = load_config(REPO_ROOT / "configs" / "queries.yaml")
     assert cfg.queries and len(sha) == 64

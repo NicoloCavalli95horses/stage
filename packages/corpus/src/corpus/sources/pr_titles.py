@@ -2,7 +2,8 @@
 
 GitHub search returns at most 1000 results per query. A date window whose total exceeds the cap
 is split in two halves until each window fits; a single day that still exceeds the cap is
-fetched up to the cap and recorded as truncated.
+fetched up to the cap and recorded as truncated. GitHub can return fewer items than its
+total_count announces; such a window keeps fetched < total_count in its record.
 """
 
 from collections.abc import Callable, Iterator
@@ -14,6 +15,7 @@ from corpus.github.client import GitHubClient
 
 SEARCH_CAP = 1000
 PER_PAGE = 100
+MAX_PAGES = SEARCH_CAP // PER_PAGE  # GitHub answers 422 for any page past the cap
 
 
 @dataclass(frozen=True)
@@ -79,7 +81,9 @@ def search_pr_titles(
         incomplete = bool(page.get("incomplete_results"))
         expected = min(total, SEARCH_CAP)
         n = 1
-        while len(items) < expected and page["items"]:
+        # total_count is an estimate and pages can come back short, so the item count alone
+        # does not bound the loop: stop at the last page GitHub will serve.
+        while len(items) < expected and page["items"] and n < MAX_PAGES:
             n += 1
             page = _search(client, q, n)
             items.extend(page["items"])

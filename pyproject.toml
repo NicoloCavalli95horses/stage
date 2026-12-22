@@ -3,19 +3,24 @@ name = "stage"
 version = "0.1.0"
 description = "STAGE: Static Testing of Access Gating Enforcement (workspace root)"
 requires-python = ">=3.12"
-dependencies = ["stage-common", "stage-corpus", "stage-pilot", "stage-analyzer"]
+dependencies = [
+    "stage-common", "stage-corpus", "stage-pilot", "stage-analyzer",
+    "stage-playground", "stage-presentation",
+]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*"]
+members = ["packages/*", "playground", "presentation"]
 
 [tool.uv.sources]
 stage-common = { workspace = true }
 stage-corpus = { workspace = true }
 stage-pilot = { workspace = true }
 stage-analyzer = { workspace = true }
+stage-playground = { workspace = true }
+stage-presentation = { workspace = true }
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8", "pyright>=1.1.390"]
@@ -28,12 +33,13 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pyright]
-include = ["packages"]
+include = ["packages", "playground", "presentation"]
 pythonVersion = "3.12"
 
 [tool.pytest.ini_options]
-testpaths = ["packages"]
+testpaths = ["packages", "playground", "presentation"]
 addopts = "--import-mode=importlib"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["stage_common", "corpus", "pilot", "analyzer"]
+known-first-party = ["stage_common", "corpus", "pilot", "analyzer", "stage_playground", "stage_presentation"]

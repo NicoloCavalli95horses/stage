@@ -52,6 +52,18 @@ def test_single_day_over_cap_is_truncated_and_reported() -> None:
     ]
 
 
+def test_short_pages_never_request_past_the_cap() -> None:
+    # Regression: total_count 990 with 95-item pages used to ask for page 11 and get a 422.
+    fake = FakeSearch(make_items({date(2024, 5, 5): 990}), page_shortfall=5)
+    windows: list[WindowResult] = []
+    hits = list(
+        search_pr_titles(_client(fake), "x", date(2024, 5, 1), date(2024, 5, 31), windows.append)
+    )
+    assert max(int(c["page"]) for c in fake.calls) == 10
+    assert len(hits) == 940  # 9 pages of 95, then 90 - 5
+    assert windows == [WindowResult(date(2024, 5, 1), date(2024, 5, 31), 990, 940, False, False)]
+
+
 def test_hit_parses_repo_and_merge_state() -> None:
     fake = FakeSearch(make_items({date(2024, 1, 2): 1}, repo="Org/Repo"))
     (hit,) = search_pr_titles(_client(fake), "x", date(2024, 1, 1), date(2024, 1, 3))

@@ -43,6 +43,64 @@ CREATE TABLE IF NOT EXISTS pr_hits (
     merged_at      TIMESTAMPTZ,
     PRIMARY KEY (run_id, query_id, item_id)
 );
+
+-- Snapshots: a discovery run filtered and enriched into a corpus (see corpus.snapshot).
+CREATE TABLE IF NOT EXISTS snapshots (
+    snapshot_id    TEXT PRIMARY KEY,
+    run_id         TEXT NOT NULL,
+    built_at       TIMESTAMPTZ NOT NULL,
+    reference_date DATE NOT NULL,
+    filters_sha256 TEXT NOT NULL,
+    code_version   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pr_title_eval (
+    snapshot_id TEXT NOT NULL,
+    query_id    TEXT NOT NULL,
+    item_id     BIGINT NOT NULL,
+    passed      BOOLEAN NOT NULL,
+    reason      TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS repo_metadata (
+    snapshot_id      TEXT NOT NULL,
+    queried_name     TEXT NOT NULL,
+    found            BOOLEAN NOT NULL,
+    database_id      BIGINT,
+    name_with_owner  TEXT,
+    url              TEXT,
+    is_fork          BOOLEAN,
+    is_template      BOOLEAN,
+    is_archived      BOOLEAN,
+    is_mirror        BOOLEAN,
+    is_private       BOOLEAN,
+    stars            INTEGER,
+    forks            INTEGER,
+    created_at       TIMESTAMPTZ,
+    pushed_at        TIMESTAMPTZ,
+    disk_usage_kb    BIGINT,
+    owner_type       TEXT,
+    license_spdx     TEXT,
+    primary_language TEXT,
+    languages        JSON,
+    default_branch   TEXT,
+    head_sha         TEXT,
+    parent           TEXT,
+    template_of      TEXT,
+    PRIMARY KEY (snapshot_id, queried_name)
+);
+CREATE TABLE IF NOT EXISTS repo_eligibility (
+    snapshot_id     TEXT NOT NULL,
+    queried_name    TEXT NOT NULL,
+    database_id     BIGINT,
+    name_with_owner TEXT,
+    excluded_by     TEXT  -- NULL means eligible
+);
+CREATE TABLE IF NOT EXISTS funnel (
+    snapshot_id TEXT NOT NULL,
+    step_order  INTEGER NOT NULL,
+    step_id     TEXT NOT NULL,
+    unit        TEXT NOT NULL,  -- pr or repo
+    remaining   INTEGER NOT NULL
+);
 """
 
 
@@ -50,6 +108,9 @@ class Store:
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         self.con = duckdb.connect(str(path))
+        # Timestamps are read back in UTC whatever the machine's zone: outputs must not depend
+        # on where the snapshot was built.
+        self.con.execute("SET TimeZone = 'UTC'")
         self.con.execute(SCHEMA)
 
     def close(self) -> None:
@@ -113,8 +174,30 @@ class Store:
         ).fetchone()
         return int(row[0]) if row else 0
 
+    def run_info(self, run_id: str) -> tuple[str, dict[str, Any], bool] | None:
+        """Config sha, start parameters and whether the run finished."""
+        row = self.con.execute(
+            "SELECT config_sha256, params, finished_at IS NOT NULL FROM runs WHERE run_id = ?",
+            [run_id],
+        ).fetchone()
+        return (str(row[0]), json.loads(row[1]), bool(row[2])) if row else None
+
+    def completed_queries(self, run_id: str) -> set[str]:
+        """Queries whose hits were stored: hits are written only once a query has finished."""
+        rows = self.con.execute(
+            "SELECT DISTINCT query_id FROM pr_hits WHERE run_id = ?", [run_id]
+        ).fetchall()
+        return {str(r[0]) for r in rows}
+
+    def drop_query(self, run_id: str, query_id: str) -> None:
+        """Forget a query's partial windows and hits so that it can be run again."""
+        for table in ("search_windows", "pr_hits"):
+            self.con.execute(
+                f"DELETE FROM {table} WHERE run_id = ? AND query_id = ?", [run_id, query_id]
+            )
+
     def latest_run(self) -> str | None:
         row = self.con.execute(
-            "SELECT run_id FROM runs ORDER BY started_at DESC LIMIT 1"
+            "SELECT run_id FROM runs WHERE finished_at IS NOT NULL ORDER BY started_at DESC LIMIT 1"
         ).fetchone()
         return str(row[0]) if row else None

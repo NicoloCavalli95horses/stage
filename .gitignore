@@ -17,3 +17,7 @@ data/
 
 # Vulnerability details never live in this public repo (private disclosure repo instead)
 disclosure/
+
+# Generated paper assets (regenerable with stage-present)
+presentation/out/*
+!presentation/out/.gitkeep

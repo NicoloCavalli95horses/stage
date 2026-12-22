@@ -30,8 +30,9 @@ def make_items(per_day: dict[date, int], repo: str = "acme/app") -> list[dict[st
 
 
 class FakeSearch:
-    def __init__(self, items: list[dict[str, Any]]) -> None:
+    def __init__(self, items: list[dict[str, Any]], page_shortfall: int = 0) -> None:
         self.items = items
+        self.page_shortfall = page_shortfall  # items GitHub sometimes drops from a page
         self.calls: list[dict[str, str]] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -44,6 +45,7 @@ class FakeSearch:
         page, per_page = int(params["page"]), int(params["per_page"])
         assert page * per_page <= CAP, "GitHub returns 422 beyond the first 1000 results"
         chunk = match[(page - 1) * per_page : page * per_page]
+        chunk = chunk[: max(len(chunk) - self.page_shortfall, 0)]
         return httpx.Response(
             200,
             json={"total_count": len(match), "incomplete_results": False, "items": chunk},
