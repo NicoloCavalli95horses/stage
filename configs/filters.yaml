@@ -1,0 +1,8 @@
+# Eligibility filters, applied in order; each excluded repo records the filter id.
+version: 1
+filters: []
+#  - id: min_stars
+#    min_stars: 100
+#  - id: not_fork
+#  - id: active_since
+#    pushed_after: 2025-06-01

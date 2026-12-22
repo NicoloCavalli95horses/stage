@@ -1,0 +1,4 @@
+# Pinned external tools. Results are only comparable across runs with the same toolchain.
+codeql: 2.26.3
+scc: null      # to pin when installed
+node: null     # to pin when installed

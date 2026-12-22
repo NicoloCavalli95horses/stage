@@ -1,0 +1,8 @@
+# CodeQL pack exporting raw facts (not alerts) for the STAGE IR.
+# Queries in facts/ end with a plain `select` and are decoded with `codeql bqrs decode --format=csv`.
+name: stage/entitlement-facts
+version: 0.1.0
+library: false
+dependencies:
+  codeql/javascript-all: "^3.0.2"
+extractor: javascript

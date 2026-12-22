@@ -1,0 +1,19 @@
+[project]
+name = "stage-analyzer"
+version = "0.1.0"
+description = "Engine 2: static detection of entitlement BAC on top of CodeQL facts"
+requires-python = ">=3.12"
+dependencies = ["stage-common", "typer>=0.15", "networkx>=3.4"]
+
+[project.scripts]
+stage-analyze = "analyzer.cli:app"
+
+[tool.uv.sources]
+stage-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/analyzer"]

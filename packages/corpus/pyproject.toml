@@ -1,0 +1,19 @@
+[project]
+name = "stage-corpus"
+version = "0.1.0"
+description = "Engine 1: corpus discovery, filtering, measurement and funnel"
+requires-python = ">=3.12"
+dependencies = ["stage-common", "typer>=0.15", "httpx>=0.28", "tenacity>=9", "duckdb>=1.1", "pyarrow>=18", "pyyaml>=6"]
+
+[project.scripts]
+stage-corpus = "corpus.cli:app"
+
+[tool.uv.sources]
+stage-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/corpus"]

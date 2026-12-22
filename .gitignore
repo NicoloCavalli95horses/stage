@@ -1,0 +1,19 @@
+# Python / tooling
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Large or regenerable data: API snapshots, clones, CodeQL databases, run outputs
+data/
+*.bqrs
+*.sarif
+
+# Secrets
+.env
+*.token
+
+# Vulnerability details never live in this public repo (private disclosure repo instead)
+disclosure/

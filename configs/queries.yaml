@@ -1,0 +1,10 @@
+# Discovery queries are data, not code: every run records which query ids were executed,
+# so the candidate -> eligible -> analysable funnel is reproducible.
+# Each query has a stable id referenced by Discovery.query_id in the manifest.
+version: 1
+queries: []
+#  - id: pr_plan_gating
+#    channel: pr_title
+#    platform: github
+#    q: 'is:pr in:title "plan gating"'
+#    split_by: created   # GitHub search caps at 1000 results: partition by date window
